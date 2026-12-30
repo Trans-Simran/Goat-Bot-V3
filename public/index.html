@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>GoatBot V3 — E2EE Control Panel</title>
+  <style>
+    body { font-family: 'Segoe UI', sans-serif; background: #090d16; color: #e2e8f0; display: flex; justify-content: center; padding: 25px; }
+    .container { background: #111827; padding: 25px; border-radius: 14px; width: 100%; max-width: 650px; border: 1px solid #1f2937; }
+    h2 { margin-top: 0; color: #38bdf8; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: 12px; background: #0284c7; color: #fff; padding: 4px 10px; border-radius: 20px; }
+    label { display: block; margin: 12px 0 6px; font-weight: 600; color: #94a3b8; }
+    input, textarea { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #090d16; color: #fff; box-sizing: border-box; }
+    textarea { height: 140px; font-family: monospace; font-size: 12px; }
+    .btns { display: flex; gap: 10px; margin-top: 16px; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 14px; }
+    .btn-on { background: #10b981; color: #022c22; }
+    .btn-off { background: #ef4444; color: #fff; }
+    .btn-reload { background: #f59e0b; color: #1c1917; }
+    .status { margin-top: 14px; padding: 10px; border-radius: 8px; background: #090d16; text-align: center; font-weight: bold; border: 1px solid #1e293b; }
+    .console { margin-top: 15px; background: #000; color: #4ade80; font-family: monospace; font-size: 12px; padding: 12px; border-radius: 8px; height: 160px; overflow-y: auto; border: 1px solid #1f2937; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🐐 GoatBot Control Panel <span class="badge">V3.0 E2EE</span></h2>
+
+    <label>Owner Facebook UID</label>
+    <input type="text" id="ownerUID" placeholder="e.g. 100012345678901" />
+
+    <label>AppState JSON (Cookies)</label>
+    <textarea id="appstate" placeholder='Paste AppState JSON here: [{"key":"c_user",...}]'></textarea>
+
+    <div class="btns">
+      <button class="btn-on" onclick="startBot()">▶ Start (ON)</button>
+      <button class="btn-off" onclick="stopBot()">⏹ Stop (OFF)</button>
+      <button class="btn-reload" onclick="reloadBot()">🔄 Hot Reload</button>
+    </div>
+
+    <div class="status" id="statusText">Loading status...</div>
+    <div class="console" id="consoleBox">Waiting for logs...</div>
+  </div>
+
+  <script>
+    async function refreshStatus() {
+      const res = await fetch('/api/status');
+      const data = await res.json();
+      document.getElementById('statusText').innerText = data.running
+        ? `🟢 V3 ONLINE | Owner UID: ${data.ownerUID || 'Not Set'}`
+        : '🔴 V3 OFFLINE';
+      if (data.ownerUID && !document.getElementById('ownerUID').value) {
+        document.getElementById('ownerUID').value = data.ownerUID;
+      }
+      const box = document.getElementById('consoleBox');
+      box.innerHTML = data.logs.map(l => `<div>${l}</div>`).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function startBot() {
+      const ownerUID = document.getElementById('ownerUID').value.trim();
+      const appstate = document.getElementById('appstate').value.trim();
+      const res = await fetch('/api/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ownerUID, appstate })
+      });
+      const data = await res.json();
+      alert(data.message);
+      refreshStatus();
+    }
+
+    async function stopBot() {
+      const res = await fetch('/api/stop', { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      refreshStatus();
+    }
+
+    async function reloadBot() {
+      const res = await fetch('/api/reload', { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      refreshStatus();
+    }
+
+    setInterval(refreshStatus, 3000);
+    refreshStatus();
+  </script>
+</body>
+</html>
