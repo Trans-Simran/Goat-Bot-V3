@@ -1,0 +1,10 @@
+{
+  "ownerUID": "",
+  "admins": [],
+  "noPrefix": true,
+  "prefix": "/",
+  "cooldownSec": 3,
+  "autoUpdate": true,
+  "repoUrl": "https://githubusercontent.com",
+  "antiChangeBox": {}
+}
